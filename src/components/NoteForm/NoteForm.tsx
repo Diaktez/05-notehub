@@ -1,5 +1,6 @@
-import { Formik, Form, Field, ErrorMessage } from "formik";
+import { Formik, Form, Field, ErrorMessage, type FormikHelpers } from "formik";
 import * as Yup from "yup";
+import { useMutation, useQueryClient } from "@tanstack/react-query";
 import css from "./NoteForm.module.css";
 import type { Note } from "../../types/note";
 import { createNote } from "../../services/noteService";
@@ -7,6 +8,12 @@ import { createNote } from "../../services/noteService";
 interface NoteFormProps {
   onSuccess: (note: Note) => void;
   onCancel: () => void;
+}
+
+interface NoteFormValuesProps {
+  title: string;
+  content: string;
+  tag: "Todo" | "Work" | "Personal" | "Meeting" | "Shopping";
 }
 
 const validationSchema = Yup.object({
@@ -21,23 +28,35 @@ const validationSchema = Yup.object({
 });
 
 export default function NoteForm({ onSuccess, onCancel }: NoteFormProps) {
+  const queryClient = useQueryClient();
+
+  const mutation = useMutation({
+    mutationFn: createNote,
+    onSuccess: (newNote: Note) => {
+      queryClient.invalidateQueries({ queryKey: ["notes"] });
+      onSuccess(newNote);
+      onCancel();
+    },
+    onError: (error) => {
+      console.error(error);
+    },
+  });
   return (
-    <Formik
+    <Formik<NoteFormValuesProps>
       initialValues={{ title: "", content: "", tag: "Todo" }}
       validationSchema={validationSchema}
-      onSubmit={async (values, { setSubmitting, resetForm }) => {
-        try {
-          const newNote = await createNote(values);
-          onSuccess(newNote);
-          resetForm();
-        } catch (err) {
-          console.error(err);
-        } finally {
-          setSubmitting(false);
-        }
+      onSubmit={(
+        values: NoteFormValuesProps,
+        formikHelpers: FormikHelpers<NoteFormValuesProps>
+      ) => {
+        mutation.mutate(values, {
+          onSuccess: () => {
+            formikHelpers.resetForm();
+          },
+        });
       }}
     >
-      {({ isSubmitting }) => (
+      {() => (
         <Form className={css.form}>
           <div className={css.formGroup}>
             <label htmlFor="title">Title</label>
@@ -84,7 +103,7 @@ export default function NoteForm({ onSuccess, onCancel }: NoteFormProps) {
             <button
               type="submit"
               className={css.submitButton}
-              disabled={isSubmitting}
+              disabled={mutation.isPending}
             >
               Create note
             </button>

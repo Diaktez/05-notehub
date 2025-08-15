@@ -29,3 +29,17 @@
 .button:hover {
     background-color: #0b5ed7;
 }
+
+@media (max-width: 600px) {
+    .toolbar {
+        flex-direction: column;
+
+    }
+
+    .toolbar>*:not(:first-child) {
+        margin-top: 8px;
+
+    }
+
+
+}

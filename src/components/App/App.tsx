@@ -7,7 +7,7 @@ import {
 import { Toaster, toast } from "react-hot-toast";
 
 import { useDebouncedCallback } from "use-debounce";
-import { fetchNotes, deleteNote } from "../../services/noteService";
+import { fetchNotes } from "../../services/noteService";
 import NoteList from "../NoteList/NoteList";
 import Pagination from "../Pagination/Pagination";
 import Modal from "../Modal/Modal";
@@ -46,16 +46,6 @@ export default function App() {
     }
   }, [data, currentPage, isLoading, isFetching]);
 
-  const handleDelete = async (id: string) => {
-    try {
-      await deleteNote(id);
-      queryClient.invalidateQueries({ queryKey: ["notes"] });
-    } catch (err) {
-      console.error(err);
-      toast("Failed to delete note", { icon: "⚠️" });
-    }
-  };
-
   const handleCreateSuccess = async () => {
     queryClient.invalidateQueries({ queryKey: ["notes"] });
     setIsModalOpen(false);
@@ -93,9 +83,7 @@ export default function App() {
       )}
       {(isLoading || isFetching) && <Loader />}
 
-      {data && data.notes.length > 0 && (
-        <NoteList notes={data.notes} onDelete={handleDelete} />
-      )}
+      {data && data.notes.length > 0 && <NoteList notes={data.notes} />}
 
       {isModalOpen && (
         <Modal onClose={() => setIsModalOpen(false)}>
