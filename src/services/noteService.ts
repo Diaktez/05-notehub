@@ -46,3 +46,14 @@ export const deleteNote = async (noteId: string): Promise<Note> => {
   });
   return res.data;
 };
+
+// patch
+export const updateNote = async (
+  noteId: string,
+  noteData: Pick<Note, "title" | "content" | "tag">
+): Promise<Note> => {
+  const res = await axios.patch<Note>(`/notes/${noteId}`, noteData, {
+    headers: { Authorization: `Bearer ${TOKEN}` },
+  });
+  return res.data;
+};

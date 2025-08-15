@@ -2,6 +2,9 @@ import type { Note } from "../../types/note";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { deleteNote } from "../../services/noteService";
 import css from "./NoteList.module.css";
+import EditNoteForm from "../EditNoteForm/EditNoteForm";
+import Modal from "../Modal/Modal";
+import { useState } from "react";
 
 interface NoteListProps {
   notes: Note[];
@@ -9,8 +12,9 @@ interface NoteListProps {
 
 export default function NoteList({ notes }: NoteListProps) {
   const queryClient = useQueryClient();
+  const [editingNote, setEditingNote] = useState<Note | null>(null);
 
-  const mutation = useMutation({
+  const deleteMutation = useMutation({
     mutationFn: deleteNote,
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["notes"] });
@@ -23,23 +27,42 @@ export default function NoteList({ notes }: NoteListProps) {
   if (!notes.length) return null;
 
   return (
-    <ul className={css.list}>
-      {notes.map((note) => (
-        <li key={note.id} className={css.listItem}>
-          <h2 className={css.title}>{note.title}</h2>
-          <p className={css.content}>{note.content}</p>
-          <div className={css.footer}>
-            <span className={css.tag}>{note.tag}</span>
-            <button
-              className={css.button}
-              onClick={() => mutation.mutate(note.id)}
-              disabled={mutation.isPending}
-            >
-              Delete
-            </button>
-          </div>
-        </li>
-      ))}
-    </ul>
+    <>
+      <ul className={css.list}>
+        {notes.map((note) => (
+          <li key={note.id} className={css.listItem}>
+            <h2 className={css.title}>{note.title}</h2>
+            <p className={css.content}>{note.content}</p>
+            <div className={css.footer}>
+              <span className={css.tag}>{note.tag}</span>
+              <div className={css.actions}>
+                <button
+                  className={`${css.button} ${css.edit}`}
+                  onClick={() => setEditingNote(note)}
+                >
+                  Edit
+                </button>
+                <button
+                  className={`${css.button} ${css.delete} `}
+                  onClick={() => deleteMutation.mutate(note.id)}
+                >
+                  Delete
+                </button>
+              </div>
+            </div>
+          </li>
+        ))}
+      </ul>
+
+      {editingNote && (
+        <Modal onClose={() => setEditingNote(null)}>
+          <EditNoteForm
+            note={editingNote}
+            onCancel={() => setEditingNote(null)}
+            onSuccess={() => setEditingNote(null)}
+          />
+        </Modal>
+      )}
+    </>
   );
 }
